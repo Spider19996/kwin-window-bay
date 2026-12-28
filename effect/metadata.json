@@ -9,7 +9,7 @@
     "Authors": [{ "Name": "Robin Zimmermann" }],
     "Category": "Appearance",
     "Id": "windowbay_fly",
-    "Version": "1.0.0",
+    "Version": "1.0.1",
     "License": "GPL-3.0-or-later",
     "EnabledByDefault": false
   },

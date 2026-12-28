@@ -77,8 +77,12 @@ Item {
     // Windows we manage; dialogs and helper windows are left alone.
     function managed(w) {
         return !!w && !w.deleted && w.normalWindow && !w.transient
-            && !w.skipTaskbar && !w.specialWindow && !plasmaDialog(w);
+            && !w.skipTaskbar && !w.specialWindow && !plasmaDialog(w)
+            && !(spectacle(w) && w.fullScreen);
     }
+    // Screenshots: Spectacle covers every monitor with a fullscreen window to select
+    // the area, then shows the result. Neither may push the open window away.
+    function spectacle(w) { return /spectacle$/.test(String(w.resourceClass)); }
     // Settings of the desktop and of widgets: meant to be small, not maximized.
     function plasmaDialog(w) { return /plasmashell$/.test(String(w.resourceClass)); }
     // Plasma remembers their size, also one that filled the whole monitor.
@@ -501,7 +505,7 @@ Item {
             if (root.loggingIn && root.plasmaPart(w) && (w.appletPopup || w.popupWindow || /krunner$/.test(String(w.resourceClass)))
                 && !w.notification && !w.criticalNotification && !w.onScreenDisplay && !w.tooltip) root.byHandAt = Date.now();
             if (root.plasmaDialog(w) && root.onShelf(w)) root.shrinkDialog(w);
-            if (!root.restore(w) && root.onShelf(w)) root.queueFront(w);
+            if (!root.restore(w) && root.onShelf(w) && !root.spectacle(w)) root.queueFront(w);
         }
         function onWindowActivated(w) { if (w) root.activated(w); }
         function onWindowRemoved(w) {
