@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.0.1. The settings pages are in English and German.
+Version 1.1.0. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -78,7 +78,8 @@ Then:
 The clicks on tiles are the defaults, all of them can be changed.
 
 Dialogs and Plasma's own settings windows are left alone, windows with a fixed size are not maximized.
-Spectacle opens on top: taking a screenshot does not park the open window.
+Spectacle opens on top: taking a screenshot does not park the open window. It always opens
+in its normal size, even if it was maximized on the shelf monitor before.
 
 ## Mouse actions
 
@@ -100,7 +101,7 @@ Right-click the desktop of the shelf monitor → Desktop and Wallpaper → **Win
 | Look | Opacity of tiles and previews, rounded corners of both, tile width, spacing, arrangement, position (centered, at an edge or in a corner), side margin, wobbling, duration of the flight |
 | Buttons | Arrow, “Open here” and ×: their order, and whether they are always visible, only under the mouse, or hidden. The same for the media buttons |
 | Mouse | What `Meta` + left/right click do on any window, what clicks on a tile do, how tiles are rearranged, and for which programs a click in the main task bar brings the window up |
-| Monitors | Where windows are parked, where they go when you send them back, whether minimizing a window elsewhere puts it on the shelf, and whether windows return to their old places after login |
+| Monitors | Where windows are parked, where they go when you send them back, whether minimizing a window elsewhere puts it on the shelf, whether programs open on the monitor of the panel used, and whether windows return to their old places after login |
 | Folders | Desktop icons as docks: top, bottom, both or hidden, icon size, what opens the content of a folder (click, hover or never), icons or list |
 | Counter | Triangle in a corner with the number of parked windows: on/off, colour (accent colour by default), corner, size |
 | Desktops | Strip of virtual desktops: top (default), bottom or off, and its height |
@@ -160,6 +161,13 @@ With **Minimizing elsewhere: Puts the window on the shelf** (tab Monitors, off b
 minimized on another monitor are moved to the shelf. A click in the task bar brings such a window back
 up, whatever program it is.
 
+## Where programs open
+
+KWin opens windows on the monitor with the pointer. With **Starting programs: Opens them on the monitor
+of the panel used** (tab Monitors, on by default) they open where the task bar, start menu or KRunner is
+that started them, even if the pointer has moved on. This relies on Plasma's launch feedback; programs
+without it open where KWin puts them.
+
 ## Media buttons
 
 Windows that play music or videos get buttons for previous, pause and next on their preview. This
@@ -168,6 +176,11 @@ only one player for all its windows: the buttons appear on the window that shows
 track, or on all of them if none does.
 
 ## Animation
+
+Windows fly into their tile when they are parked and out of it when they are opened there. Switching
+windows or minimizing them with a task bar only shows KWin's own animation (e.g. Magic Lamp), which
+leads to the icon; the previous window stays below until it is covered. For this the layout tells KWin
+where a tile is only when the script asks for it.
 
 The effect needs nothing else. If a version of
 [Geometry Change Mod](https://github.com/Spider19996/geometry-change-mod) with shelf support is

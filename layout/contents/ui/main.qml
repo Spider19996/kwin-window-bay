@@ -188,6 +188,7 @@ ContainmentItem {
         }
     }
     SingleWindows {}
+    Launches {}
     ScriptSettings { monitor: root.Screen.name }
 
     PlasmaCore.Action {

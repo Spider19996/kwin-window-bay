@@ -27,6 +27,7 @@ KCM.SimpleKCM {
     property alias cfg_desktopOpacity: desktopOpacity.value
     property string cfg_desktopCount
     property alias cfg_minimizeDown: minimizeDown.checked
+    property alias cfg_openAtPanel: openAtPanel.checked
     property alias cfg_taskbarFetch: taskbarFetch.checked
     property var cfg_taskbarPrograms: []
     property alias cfg_sideMargin: sideMargin.value
@@ -308,6 +309,11 @@ KCM.SimpleKCM {
                 text: page.tr("A click in the task bar brings such a window back up.", "Ein Klick in der Taskleiste holt so ein Fenster wieder hoch.")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.7
+            }
+            QQC2.CheckBox {
+                id: openAtPanel
+                Kirigami.FormData.label: page.tr("Starting programs:", "Programme starten:")
+                text: page.tr("Opens them on the monitor of the panel used", "Öffnet sie auf dem Monitor der benutzten Leiste")
             }
             QQC2.CheckBox {
                 id: restorePlaces

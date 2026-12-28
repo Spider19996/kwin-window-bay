@@ -61,6 +61,7 @@
     <entry name="restorePlaces" type="Bool"><default>true</default></entry>
     <!-- windows minimized on another monitor go to the shelf -->
     <entry name="minimizeDown" type="Bool"><default>false</default></entry>
+    <entry name="openAtPanel" type="Bool"><default>true</default></entry>
     <entry name="duration" type="Int"><default>280</default></entry>
   </group>
 </kcfg>

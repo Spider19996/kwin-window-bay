@@ -87,7 +87,7 @@ const shelf = {
 
     minimized: function (w) {
         if (!effect.isActiveFullScreenEffect) return;
-        if (w.minimized && w.shelfStage === "carry") return;
+        if (w.minimized && w.shelfStage !== "hold") return;     // only what was announced
         if (w.minimized) {
             const from = w.shelfFrom || shelf.copy(w.geometry);
             w.shelfTo = shelf.tile(w, w.geometry);
@@ -104,6 +104,9 @@ const shelf = {
     // Maximizing and tiling may arrive while the window is already on its way.
     moved: function (w) {
         if ((w.shelfStage !== "out" && w.shelfStage !== "in") || !w.shelfIds) return;
+        // The tile is only known for a moment. Then it stays the one the flight began with.
+        const known = w.iconGeometry.width >= 40 && w.iconGeometry.height >= 40;
+        if (w.shelfStage === "in" && !known) return;
         const g = w.shelfStage === "in" ? shelf.tile(w, w.geometry) : w.geometry;
         if (w.shelfStage === "in") w.shelfTo = g;
         const left = Math.max(shelf.duration * 0.5, shelf.duration - (Date.now() - w.shelfStart));

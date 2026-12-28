@@ -67,8 +67,34 @@ Item {
     height: layout.height
 
     // ---- where windows land ---------------------------------------------
-    // KWin gets the place of the tile for every window, also for those that are
-    // not parked yet, so that they can fly straight into it.
+    // KWin gets the place of the tile for windows on other monitors, so that they can
+    // fly straight into it. For those on this monitor only for a moment, when the KWin
+    // script or a click here is about to move them: KWin's own animation would
+    // otherwise lead to the tile, too, and not to the icon in the task bar.
+    property var flying: ({})       // window -> until when its tile is needed
+    property double allFlying: 0    // the same for all windows
+    DBus.SignalWatcher {
+        busType: DBus.BusType.Session
+        service: "org.kde.kglobalaccel"
+        path: "/component/kwin"
+        iface: "org.kde.kglobalaccel.Component"
+        function dbusglobalShortcutPressed(component, name, time) {
+            if (String(name) !== "WindowBayTiles") return;
+            shelf.allFlying = Date.now() + 500;
+            settle.restart();
+            shelf.publishAll();
+        }
+    }
+    function isHere(index) {
+        const g = all.data(index, TaskManager.AbstractTasksModel.ScreenGeometry);
+        return !!g && g.x === screenGeometry.x && g.y === screenGeometry.y;
+    }
+    function windowAt(model, index) { return String((model.data(index, TaskManager.AbstractTasksModel.WinIdList) || [])[0]); }
+    function needsTile(window) {
+        flying[window] = Date.now() + 500;
+        settle.restart();
+    }
+    Timer { id: settle; interval: 520; onTriggered: shelf.publishAll() }
     TaskManager.TasksModel {
         id: all
         groupMode: TaskManager.TasksModel.GroupDisabled
@@ -80,25 +106,25 @@ Item {
     Timer {
         id: publish
         interval: 60
-        onTriggered: {
-            const role = TaskManager.AbstractTasksModel;
-            const id = (model, index) => String((model.data(index, role.WinIdList) || [])[0]);
-            const slots = {};
-            shelf.order.forEach((window, place) => slots[window] = place);
-            const now = shelf.layout, next = shelf.grid(tasks.count + 1);
-            for (let i = 0; i < all.count; i++) {
-                const index = all.index(i, 0);
-                if (!all.data(index, role.IsWindow)) continue;
-                const slot = slots[id(all, index)];
-                const l = slot === undefined ? next : now;
-                const place = slot === undefined ? tasks.count : slot;
-                const spot = l.places[Math.min(place, l.places.length - 1)];
-                landing.x = l.x + spot.x + shelf.inset;
-                landing.y = l.y + spot.y + shelf.inset;
-                landing.width = spot.width - 2 * shelf.inset;
-                landing.height = spot.height - shelf.header - shelf.inset;
-                all.requestPublishDelegateGeometry(index, Qt.rect(0, 0, 0, 0), landing);
-            }
+        onTriggered: shelf.publishAll()
+    }
+    function publishAll() {
+        const slots = {};
+        order.forEach((window, place) => slots[window] = place);
+        const now = layout, next = grid(tasks.count + 1);
+        for (let i = 0; i < all.count; i++) {
+            const index = all.index(i, 0);
+            if (!all.data(index, TaskManager.AbstractTasksModel.IsWindow)) continue;
+            const window = windowAt(all, index), slot = slots[window];
+            const l = slot === undefined ? next : now;
+            const place = slot === undefined ? tasks.count : slot;
+            const spot = l.places[Math.min(place, l.places.length - 1)];
+            const empty = (slot !== undefined || isHere(index)) && !(flying[window] > Date.now()) && allFlying < Date.now();
+            landing.x = l.x + spot.x + inset;
+            landing.y = l.y + spot.y + inset;
+            landing.width = empty ? 0 : spot.width - 2 * inset;
+            landing.height = empty ? 0 : spot.height - header - inset;
+            all.requestPublishDelegateGeometry(index, Qt.rect(0, 0, 0, 0), landing);
         }
     }
     Item {
@@ -123,7 +149,7 @@ Item {
     function arrange() {
         const now = [];
         for (let i = 0; i < tasks.count; i++)
-            now.push(String((tasks.data(tasks.index(i, 0), TaskManager.AbstractTasksModel.WinIdList) || [])[0]));
+            now.push(windowAt(tasks, tasks.index(i, 0)));
         order = order.filter(window => now.includes(window)).concat(now.filter(window => !order.includes(window)));
     }
     function moveTo(window, place) {
@@ -172,6 +198,8 @@ Item {
     // Announces to the KWin script what comes next, then acts on the window.
     function announce(row, shortcut, action) {
         const index = tasks.makePersistentModelIndex(row);
+        needsTile(windowAt(tasks, tasks.index(row, 0)));
+        publishAll();
         const reply = DBus.SessionBus.asyncCall({
             service: "org.kde.kglobalaccel", path: "/component/kwin",
             iface: "org.kde.kglobalaccel.Component", member: "invokeShortcut",

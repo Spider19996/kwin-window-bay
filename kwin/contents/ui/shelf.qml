@@ -83,6 +83,17 @@ Item {
     // Screenshots: Spectacle covers every monitor with a fullscreen window to select
     // the area, then shows the result. Neither may push the open window away.
     function spectacle(w) { return /spectacle$/.test(String(w.resourceClass)); }
+    // Maximized on the shelf monitor once, Spectacle would open like that everywhere.
+    // KWin puts it into the corner then, and its size is only known afterwards.
+    function unmaximize(w) {
+        const center = () => {
+            w.maximizedChanged.disconnect(center);
+            const g = w.frameGeometry, a = ws.clientArea(KWinComponents.Workspace.PlacementArea, w);
+            w.frameGeometry = { x: a.x + Math.max(0, (a.width - g.width) / 2), y: a.y + Math.max(0, (a.height - g.height) / 2), width: g.width, height: g.height };
+        };
+        w.maximizedChanged.connect(center);
+        w.setMaximize(false, false);
+    }
     // Settings of the desktop and of widgets: meant to be small, not maximized.
     function plasmaDialog(w) { return /plasmashell$/.test(String(w.resourceClass)); }
     // Plasma remembers their size, also one that filled the whole monitor.
@@ -119,7 +130,11 @@ Item {
         marking = false;
     }
     // Some window is about to be restored. Which one carries the signal does not matter.
-    function announceRestore() { announce(ws.windows.find(w => w.desktopWindow) || ws.windows[0], markRestore); }
+    function announceRestore() {
+        announcedUntil = Date.now() + 400;
+        announce(ws.windows.find(w => w.desktopWindow) || ws.windows[0], markRestore);
+    }
+    property double announcedUntil: 0
     property double ownUntil: 0     // the panel button was used, which may be on the main monitor
     property bool hiding: false     // minimized by this script, not by the user
     function hide(w) { hiding = true; w.minimized = true; hiding = false; }
@@ -137,15 +152,53 @@ Item {
         announce(w, markPark);
         hide(w);
     }
+    // A window restored from a task bar comes with KWin's own animation, which has
+    // already started. A flight of the previous window at the same time looks messy,
+    // so that one stays below until it is covered and then goes unnoticed.
+    property var covered: []
+    function cover(w) {
+        if (covered.indexOf(w) < 0) covered.push(w);
+        coverTimer.interval = animationTime() + 150;
+        coverTimer.restart();
+    }
+    function hideCovered() {
+        coverTimer.stop();
+        const list = covered.filter(w => managed(w) && onShelf(w) && !w.minimized && w !== lastFront);
+        covered = [];
+        list.forEach(w => hide(w));
+    }
+    // How long KWin's animation takes: only read, never written.
+    Settings {
+        id: lamp
+        location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/kwinrc"
+        category: "Effect-magiclamp"
+    }
+    Settings {
+        id: speed
+        location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/kdeglobals"
+        category: "KDE"
+    }
+    function animationTime() {
+        lamp.sync();
+        speed.sync();
+        const factor = parseFloat(speed.value("AnimationDurationFactor", 1));
+        return Math.min(10000, (Number(lamp.value("AnimationDuration", 0)) || 250) * (factor >= 0 ? factor : 1));
+    }
+    Timer {
+        id: coverTimer
+        onTriggered: root.hideCovered()
+    }
 
     // ---- modes ----------------------------------------------------------
-    function makeFront(w) {
+    function makeFront(w, fromTaskBar) {
         if (!ready() || !managed(w) || w.minimized || !onShelf(w)) return;
         log("front: " + w.caption);
         lastFront = w;
+        covered = covered.filter(o => o !== w);
         delete sunk[String(w.internalId)];
         ws.windows.forEach(o => {
-            if (o !== w && managed(o) && onShelf(o) && !o.minimized) minimize(o);
+            if (o === w || !managed(o) || !onShelf(o) || o.minimized) return;
+            if (fromTaskBar || covered.indexOf(o) >= 0) cover(o); else minimize(o);
         });
         if (w.maximizable && !w.fullScreen && !isMaximized(w)) w.setMaximize(true, true);
         releaseAbove(w);
@@ -160,8 +213,36 @@ Item {
         if (w.keepAbove && managed(w) && onShelf(w)) w.keepAbove = false;
     }
 
+    // The layout only tells KWin where the tiles are when it is asked to. The answer
+    // takes a few milliseconds.
+    KWinComponents.DBusCall {
+        id: askForTiles
+        service: "org.kde.kglobalaccel"; path: "/component/kwin"
+        dbusInterface: "org.kde.kglobalaccel.Component"; method: "invokeShortcut"
+        arguments: ["WindowBayTiles"]
+    }
+    property var waiting: []        // what to do once the tiles are known
+    function withTiles(action) {
+        askForTiles.call();
+        waiting.push(action);
+        tilesTimer.restart();
+    }
+    Timer {
+        id: tilesTimer
+        interval: 50
+        onTriggered: {
+            const list = root.waiting;
+            root.waiting = [];
+            list.forEach(action => action());
+        }
+    }
+
     function toggleMode() {
-        ownUntil = Date.now() + 400;
+        ownUntil = Date.now() + 450;
+        withTiles(toggleNow);
+    }
+    function toggleNow() {
+        hideCovered();
         const open = ws.windows.filter(w => managed(w) && onShelf(w) && !w.minimized);
         if (open.length > 0) {
             if (open.indexOf(lastFront) < 0) lastFront = open[open.length - 1];
@@ -176,6 +257,7 @@ Item {
     // ---- moving between monitors ----------------------------------------
     function park(w) {
         log("park: " + w.caption);
+        askForTiles.call();
         // Minimize only once the window has arrived: minimizing right away makes
         // it stay on the old monitor. Until then keep it behind the front window.
         const front = ws.stackingOrder.filter(o => managed(o) && onShelf(o) && !o.minimized).pop();
@@ -270,7 +352,9 @@ Item {
     // "shelf": always to the shelf.
     function toShelf(w) {
         if (!ready() || !managed(w) || w.minimized) return;
-        if (onShelf(w)) { lastFront = w; minimize(w); } else park(w);
+        if (!onShelf(w)) { park(w); return; }
+        lastFront = w;
+        withTiles(() => { if (managed(w) && onShelf(w) && !w.minimized) minimize(w); });
     }
 
     // "full": maximized on the shelf monitor, or back up again.
@@ -331,6 +415,42 @@ Item {
         try { gone = !!before && (before.deleted || before.minimized); } catch (e) { gone = true; }
         if (part ? !contains(part, ws.cursorPos) : gone) return;
         Qt.callLater(sendUp, w);
+    }
+
+    // ---- where programs open -------------------------------------------------
+    // KWin opens windows on the monitor with the pointer, which may have moved on by
+    // then. The layout reports when a program is started (Launches.qml): what counts
+    // is the panel, start menu or KRunner that was used at that moment.
+    property var launches: []       // { app, output, until }
+    property var closedPart: null   // start menu or KRunner that just closed
+    function partUsed(w) { return plasmaPart(w) && (w === active || contains(w.frameGeometry, ws.cursorPos)); }
+    function launched() {
+        singles.sync();
+        const app = String(singles.value("launched", ""));
+        const part = ws.windows.find(w => plasmaPart(w) && !w.deleted && !w.minimized && w.output && contains(w.frameGeometry, ws.cursorPos));
+        const output = part ? part.output.name : closedPart && Date.now() - closedPart.time < 1000 ? closedPart.output : "";
+        log("launch: " + app + " from " + (output || "elsewhere"));
+        if (!app || !output) return;
+        launches.push({ app: app, output: output, until: Date.now() + 30000 });
+        // A fast program may have been quicker than the report.
+        const early = opened.filter(o => Date.now() - o.time < 1500 && isApp(o.window, app)).pop();
+        if (early) openAtPanel(early.window);
+    }
+    property var opened: []         // { window, time }, the last few
+    function plain(name) { return String(name).toLowerCase().replace(/^.*[\/:]/, "").replace(/\.desktop$/, ""); }
+    function isApp(w, app) { return [w.desktopFileName, w.resourceClass, w.resourceName].some(name => plain(name) === plain(app)); }
+    function openAtPanel(w) {
+        launches = launches.filter(l => Date.now() < l.until);
+        if (launches.length === 0 || !managed(w) || spectacle(w) || !ready()) return;
+        // Some programs call their windows differently: then the first one that was not running yet.
+        const known = ws.windows.some(o => o !== w && o.resourceClass === w.resourceClass);
+        const launch = launches.find(l => isApp(w, l.app)) || (known ? null : launches[0]);
+        const screen = launch && ws.screens.find(s => s.name === launch.output);
+        if (!screen) return;
+        launch.until = Math.min(launch.until, Date.now() + 3000);   // a splash screen may come first
+        if (w.output === screen) return;
+        log("open at panel: " + w.caption + " on " + screen.name);
+        ws.sendClientToScreen(w, screen);
     }
 
     // ---- places ---------------------------------------------------------
@@ -418,6 +538,7 @@ Item {
     function queueFront(w) {
         if (parking.some(p => p.window === w)) return;
         if (pending.indexOf(w) < 0) pending.push(w);
+        askForTiles.call();
         pendingTimer.restart();
     }
     Timer {
@@ -461,8 +582,10 @@ Item {
             if (hiding) return;
             if (w.minimized && !loggingIn && !onShelf(w)) { Qt.callLater(sink, w); return; }
             if (clickedAbove(w)) { Qt.callLater(sendUp, w); return; }
+            if (w.minimized && w === lastFront) hideCovered();
             if (w.minimized || !onShelf(w) || travelling.some(t => t.window === w)) return;
-            Qt.callLater(makeFront, w);
+            const fromTaskBar = Date.now() > announcedUntil;
+            Qt.callLater(() => makeFront(w, fromTaskBar));
         });
         let press = null;
         on(w.interactiveMoveResizeStarted, () => {
@@ -481,7 +604,7 @@ Item {
             }
         });
         on(w.maximizedChanged, () => {
-            if (managed(w) && !w.minimized && onShelf(w) && !isMaximized(w)) queueFront(w);
+            if (managed(w) && !spectacle(w) && !w.minimized && onShelf(w) && !isMaximized(w)) queueFront(w);
         });
     }
     // Delayed, so it does not interfere while Krohnkite is still arranging.
@@ -505,11 +628,23 @@ Item {
             if (root.loggingIn && root.plasmaPart(w) && (w.appletPopup || w.popupWindow || /krunner$/.test(String(w.resourceClass)))
                 && !w.notification && !w.criticalNotification && !w.onScreenDisplay && !w.tooltip) root.byHandAt = Date.now();
             if (root.plasmaDialog(w) && root.onShelf(w)) root.shrinkDialog(w);
-            if (!root.restore(w) && root.onShelf(w) && !root.spectacle(w)) root.queueFront(w);
+            if (root.spectacle(w) && !w.fullScreen && root.isMaximized(w)) root.unmaximize(w);
+            if (root.restore(w)) return;
+            root.opened = root.opened.slice(-4).concat({ window: w, time: Date.now() });
+            root.openAtPanel(w);
+            if (root.onShelf(w) && !root.spectacle(w)) root.queueFront(w);
         }
-        function onWindowActivated(w) { if (w) root.activated(w); }
+        function onWindowActivated(w) {
+            if (!w) return;
+            root.activated(w);
+            // Back to the previous window before it was hidden.
+            if (root.covered.indexOf(w) >= 0) Qt.callLater(() => {
+                if (root.covered.indexOf(w) >= 0 && root.ws.activeWindow === w && root.lastFront && !root.lastFront.minimized) root.makeFront(w, true);
+            });
+        }
         function onWindowRemoved(w) {
             if (!w) return;
+            if (root.partUsed(w) && w.output) root.closedPart = { output: w.output.name, time: Date.now() };
             root.early = root.early.filter(o => o !== w);
             if (w.normalWindow) root.holdUntil = Date.now() + 20000;
             delete root.hooked[String(w.internalId)];
@@ -517,6 +652,8 @@ Item {
             delete root.sunk[String(w.internalId)];
             root.pending = root.pending.filter(o => o !== w);
             root.parking = root.parking.filter(p => p.window !== w);
+            root.covered = root.covered.filter(o => o !== w);
+            root.opened = root.opened.filter(o => o.window !== w);
             if (root.clicked === w) root.clicked = null;
             root.travelling = root.travelling.filter(t => t.window !== w);
             if (root.lastFront === w) root.lastFront = null;
@@ -551,6 +688,16 @@ Item {
         name: "WindowBayFetch"
         text: "Window Bay: Fetch the window marked by the layout (internal)"
         onActivated: root.fetchUntil = Date.now() + 1500
+    }
+
+    KWinComponents.ShortcutHandler {
+        name: "WindowBayTiles"
+        text: "Window Bay: Ask the layout where the tiles are (internal)"
+    }
+    KWinComponents.ShortcutHandler {
+        name: "WindowBayLaunch"
+        text: "Window Bay: A program is being started (internal)"
+        onActivated: root.launched()
     }
 
     Connections {
