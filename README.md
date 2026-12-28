@@ -5,7 +5,19 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 1. **Window**: exactly one window, always maximized.
 2. **Shelf**: the desktop, showing live previews of the windows parked on the current virtual desktop.
 
+![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
+
 Version 1.0.0. The settings pages are in English and German.
+
+## Screenshots
+
+Main monitor on the left, shelf monitor on the right:
+
+![Both monitors](docs/screenshots/overview.png)
+
+| Folder popup | Settings |
+|---|---|
+| ![Folder popup](docs/screenshots/folder.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Requirements
 
