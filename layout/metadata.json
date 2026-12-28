@@ -1,0 +1,16 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Name": "Window Bay",
+    "Name[de]": "Window Bay",
+    "Description": "Desktop layout that shows live previews of the windows parked on this monitor",
+    "Icon": "view-grid",
+    "Authors": [{ "Name": "Robin Zimmermann" }],
+    "Id": "org.windowbay.desktop",
+    "Category": "Containments",
+    "Version": "1.0.0",
+    "License": "GPL-3.0-or-later"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-ContainmentType": "Desktop"
+}

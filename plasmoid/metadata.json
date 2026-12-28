@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Name": "Window Bay Switch",
+    "Description": "Switches the shelf monitor between the maximized window and the shelf.",
+    "Icon": "view-grid",
+    "Authors": [{ "Name": "Robin Zimmermann" }],
+    "Id": "org.windowbay.switch",
+    "Category": "Windows and Tasks",
+    "Version": "1.0.0",
+    "License": "GPL-3.0-or-later"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="tileOpacity" type="Int"><default>90</default></entry>
+    <entry name="previewOpacity" type="Int"><default>100</default></entry>
+    <entry name="previewRadius" type="Int"><default>10</default></entry>
+    <entry name="tileRadius" type="Int"><default>12</default></entry>
+    <entry name="tileWidth" type="Int"><default>560</default></entry>
+    <entry name="wobble" type="Bool"><default>true</default></entry>
+    <entry name="tileGap" type="Int"><default>20</default></entry>
+    <!-- center, top, bottom, left, right, topLeft, topRight, bottomLeft or bottomRight -->
+    <entry name="align" type="String"><default>center</default></entry>
+    <!-- grid, triangleDown, triangleUp, feature, row or column -->
+    <entry name="arrangement" type="String"><default>triangleDown</default></entry>
+    <entry name="sideMargin" type="Int"><default>90</default></entry>
+    <!-- always, hover or never -->
+    <entry name="upButton" type="String"><default>always</default></entry>
+    <entry name="openButton" type="String"><default>always</default></entry>
+    <entry name="closeButton" type="String"><default>hover</default></entry>
+    <entry name="mediaButtons" type="String"><default>always</default></entry>
+    <!-- from left to right -->
+    <entry name="buttonOrder" type="String"><default>close,open,up</default></entry>
+    <!-- open, fetch, close, menu or none -->
+    <entry name="tileLeft" type="String"><default>fetch</default></entry>
+    <entry name="tileMiddle" type="String"><default>close</default></entry>
+    <entry name="tileRight" type="String"><default>menu</default></entry>
+    <entry name="tileCtrlRight" type="String"><default>fetch</default></entry>
+    <!-- moves tiles: left (hold the left button), meta (Meta + left button) or none -->
+    <entry name="tileDrag" type="String"><default>left</default></entry>
+    <!-- desktop icons of this monitor as docks: none, top, bottom or both -->
+    <entry name="folders" type="String"><default>none</default></entry>
+    <!-- with two docks: the files in the upper one -->
+    <entry name="topItems" type="StringList"><default></default></entry>
+    <entry name="folderSize" type="Int"><default>48</default></entry>
+    <!-- shows what is inside a folder: click, hover or none -->
+    <entry name="folderOpen" type="String"><default>click</default></entry>
+    <!-- grid or list -->
+    <entry name="folderView" type="String"><default>grid</default></entry>
+    <!-- virtual desktops: none, top or bottom -->
+    <entry name="desktops" type="String"><default>top</default></entry>
+    <entry name="desktopSize" type="Int"><default>64</default></entry>
+    <!-- the grey of the desktop pictures and the windows in them, percent -->
+    <entry name="desktopOpacity" type="Int"><default>50</default></entry>
+    <!-- number of parked windows on a desktop picture: circle or triangle -->
+    <entry name="desktopCount" type="String"><default>circle</default></entry>
+    <entry name="showCount" type="Bool"><default>true</default></entry>
+    <entry name="countCorner" type="String"><default>topRight</default></entry>
+    <!-- empty: accent colour -->
+    <entry name="countColor" type="String"><default></default></entry>
+    <entry name="countSize" type="Int"><default>72</default></entry>
+    <!-- a click in the main task bar brings up windows of programs with only one window -->
+    <entry name="taskbarFetch" type="Bool"><default>true</default></entry>
+    <!-- exceptions: "+program" or "-program" -->
+    <entry name="taskbarPrograms" type="StringList"><default></default></entry>
+    <!-- The entries below belong to the KWin script and effect. ScriptSettings.qml keeps them in sync with kwinrc. -->
+    <entry name="shelfOutput" type="String"><default></default></entry>
+    <entry name="mainOutput" type="String"><default></default></entry>
+    <entry name="metaRight" type="String"><default>none</default></entry>
+    <entry name="metaLeft" type="String"><default>none</default></entry>
+    <entry name="restorePlaces" type="Bool"><default>true</default></entry>
+    <!-- windows minimized on another monitor go to the shelf -->
+    <entry name="minimizeDown" type="Bool"><default>false</default></entry>
+    <entry name="duration" type="Int"><default>280</default></entry>
+  </group>
+</kcfg>

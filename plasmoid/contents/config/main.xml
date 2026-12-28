@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- button, circle or triangle -->
+    <entry name="look" type="String"><default>button</default></entry>
+    <entry name="showCount" type="Bool"><default>true</default></entry>
+    <!-- of the triangle: topLeft, topRight, bottomLeft or bottomRight -->
+    <entry name="corner" type="String"><default>bottomRight</default></entry>
+    <!-- percent of the panel thickness -->
+    <entry name="size" type="Int"><default>70</default></entry>
+    <!-- empty: accent colour -->
+    <entry name="color" type="String"><default></default></entry>
+    <entry name="showZero" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

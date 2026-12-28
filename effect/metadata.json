@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Name": "Window Bay",
+    "Name[de]": "Window Bay",
+    "Description": "Windows fly straight into and out of their tile on the shelf",
+    "Description[de]": "Fenster fliegen direkt in ihre Kachel im Regal und zurück",
+    "Icon": "view-grid",
+    "Authors": [{ "Name": "Robin Zimmermann" }],
+    "Category": "Appearance",
+    "Id": "windowbay_fly",
+    "Version": "1.0.0",
+    "License": "GPL-3.0-or-later",
+    "EnabledByDefault": false
+  },
+  "X-KDE-Ordering": 60,
+  "X-Plasma-API": "javascript"
+}

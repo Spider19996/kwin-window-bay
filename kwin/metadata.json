@@ -1,0 +1,16 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Name": "Window Bay",
+    "Description": "Turns a secondary monitor into a parking place: one maximized window, or a shelf with live previews of all parked windows.",
+    "Icon": "view-grid",
+    "Authors": [{ "Name": "Robin Zimmermann" }],
+    "Id": "windowbay",
+    "Version": "1.0.0",
+    "License": "GPL-3.0-or-later",
+    "EnabledByDefault": false
+  },
+  "X-Plasma-API": "declarativescript",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-MainScript": "ui/main.qml"
+}
