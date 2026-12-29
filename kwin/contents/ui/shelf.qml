@@ -196,8 +196,9 @@ Item {
         lastFront = w;
         covered = covered.filter(o => o !== w);
         delete sunk[String(w.internalId)];
+        const keep = allBehind(w);
         ws.windows.forEach(o => {
-            if (o === w || !managed(o) || !onShelf(o) || o.minimized) return;
+            if (o === w || keep.indexOf(o) >= 0 || !managed(o) || !onShelf(o) || o.minimized) return;
             if (fromTaskBar || covered.indexOf(o) >= 0) cover(o); else minimize(o);
         });
         if (w.maximizable && !w.fullScreen && !isMaximized(w)) w.setMaximize(true, true);
@@ -250,7 +251,13 @@ Item {
         } else {
             const list = parked();
             if (list.length > 0) announceRestore();
-            if (list.length > 0) (list.indexOf(lastFront) >= 0 ? lastFront : list[0]).minimized = false;
+            if (list.length > 0) {
+                const w = list.indexOf(lastFront) >= 0 ? lastFront : list[0];
+                hiding = true;
+                allBehind(w).reverse().forEach(o => { if (list.indexOf(o) >= 0) o.minimized = false; });
+                hiding = false;
+                w.minimized = false;
+            }
         }
     }
 
@@ -354,7 +361,7 @@ Item {
         if (!ready() || !managed(w) || w.minimized) return;
         if (!onShelf(w)) { park(w); return; }
         lastFront = w;
-        withTiles(() => { if (managed(w) && onShelf(w) && !w.minimized) minimize(w); });
+        withTiles(() => { if (managed(w) && onShelf(w) && !w.minimized) { parkBehind(w); minimize(w); } });
     }
 
     // "full": maximized on the shelf monitor, or back up again.
@@ -409,6 +416,12 @@ Item {
         const before = active, part = parts;
         active = w;
         parts = plasmaPart(w) ? Object.assign({}, { x: w.x, y: w.y, width: w.width, height: w.height }) : null;
+        // The window behind takes over, or was picked in the task bar.
+        const top = lastFront;
+        if (top !== w && allBehind(top).indexOf(w) >= 0) {
+            Qt.callLater(() => { if (ws.activeWindow === w) makeFront(w, true); });
+            if (top.deleted || top.minimized) return;
+        }
         if (!clickedAbove(w) || w.minimized) return;
         // The focus also comes here by itself when the window that had it goes away.
         let gone = false;
@@ -434,23 +447,57 @@ Item {
         launches.push({ app: app, output: output, until: Date.now() + 30000 });
         // A fast program may have been quicker than the report.
         const early = opened.filter(o => Date.now() - o.time < 1500 && isApp(o.window, app)).pop();
-        if (early) openAtPanel(early.window);
+        if (early) {
+            delete behind[String(early.window.internalId)];
+            openAtPanel(early.window);
+        }
     }
     property var opened: []         // { window, time }, the last few
     function plain(name) { return String(name).toLowerCase().replace(/^.*[\/:]/, "").replace(/\.desktop$/, ""); }
     function isApp(w, app) { return [w.desktopFileName, w.resourceClass, w.resourceName].some(name => plain(name) === plain(app)); }
+    // Returns whether the window was started from there.
     function openAtPanel(w) {
         launches = launches.filter(l => Date.now() < l.until);
-        if (launches.length === 0 || !managed(w) || spectacle(w) || !ready()) return;
+        if (launches.length === 0 || !managed(w) || spectacle(w) || !ready()) return false;
         // Some programs call their windows differently: then the first one that was not running yet.
         const known = ws.windows.some(o => o !== w && o.resourceClass === w.resourceClass);
         const launch = launches.find(l => isApp(w, l.app)) || (known ? null : launches[0]);
         const screen = launch && ws.screens.find(s => s.name === launch.output);
-        if (!screen) return;
+        if (!screen) return false;
         launch.until = Math.min(launch.until, Date.now() + 3000);   // a splash screen may come first
-        if (w.output === screen) return;
+        if (w.output === screen) return true;
         log("open at panel: " + w.caption + " on " + screen.name);
         ws.sendClientToScreen(w, screen);
+        return true;
+    }
+
+    // ---- windows behind -------------------------------------------------
+    // When a window opens on top of another one, e.g. a picture opened in the file
+    // manager, that one stays open behind it and is there again when it is closed.
+    property var behind: ({})       // window id -> window it opened on top of
+    function openedOnTop(w) {
+        if (!ready() || !managed(w)) return;
+        const below = ws.stackingOrder.filter(o => o !== w && managed(o) && !spectacle(o) && onShelf(o) && !o.minimized).pop();
+        if (below) behind[String(w.internalId)] = below;
+    }
+    // All windows behind this one, the nearest first.
+    function allBehind(w) {
+        const list = [];
+        for (let o = w && behind[String(w.internalId)]; o && list.indexOf(o) < 0; o = behind[String(o.internalId)]) list.push(o);
+        return list;
+    }
+    // Closed or moved away: what was on top of it now has the next one behind it.
+    function leave(w) {
+        const id = String(w.internalId), below = behind[id];
+        delete behind[id];
+        for (const other in behind) {
+            if (behind[other] !== w) continue;
+            if (below) behind[other] = below; else delete behind[other];
+        }
+    }
+    // The shelf is wanted, not the window behind.
+    function parkBehind(w) {
+        allBehind(w).forEach(o => { if (managed(o) && onShelf(o) && !o.minimized) minimize(o); });
     }
 
     // ---- places ---------------------------------------------------------
@@ -576,6 +623,8 @@ Item {
             }
         });
         on(w.outputChanged, () => {
+            const s = shelfScreen();
+            if (ready() && w.output && w.output.name !== s.name) leave(w);
             if (!w.minimized && onShelf(w)) queueFront(w);
         });
         on(w.minimizedChanged, () => {
@@ -583,6 +632,7 @@ Item {
             if (w.minimized && !loggingIn && !onShelf(w)) { Qt.callLater(sink, w); return; }
             if (clickedAbove(w)) { Qt.callLater(sendUp, w); return; }
             if (w.minimized && w === lastFront) hideCovered();
+            if (w.minimized && onShelf(w)) parkBehind(w);
             if (w.minimized || !onShelf(w) || travelling.some(t => t.window === w)) return;
             const fromTaskBar = Date.now() > announcedUntil;
             Qt.callLater(() => makeFront(w, fromTaskBar));
@@ -631,8 +681,11 @@ Item {
             if (root.spectacle(w) && !w.fullScreen && root.isMaximized(w)) root.unmaximize(w);
             if (root.restore(w)) return;
             root.opened = root.opened.slice(-4).concat({ window: w, time: Date.now() });
-            root.openAtPanel(w);
-            if (root.onShelf(w) && !root.spectacle(w)) root.queueFront(w);
+            const fromPanel = root.openAtPanel(w);
+            if (root.onShelf(w) && !root.spectacle(w)) {
+                if (!fromPanel) root.openedOnTop(w);
+                root.queueFront(w);
+            }
         }
         function onWindowActivated(w) {
             if (!w) return;
@@ -656,6 +709,7 @@ Item {
             root.opened = root.opened.filter(o => o.window !== w);
             if (root.clicked === w) root.clicked = null;
             root.travelling = root.travelling.filter(t => t.window !== w);
+            root.leave(w);
             if (root.lastFront === w) root.lastFront = null;
         }
         function onScreensChanged() {

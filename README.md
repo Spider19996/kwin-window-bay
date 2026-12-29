@@ -2,12 +2,12 @@
 
 Turns a secondary monitor into a parking place for windows. It has two modes:
 
-1. **Window**: exactly one window, always maximized.
+1. **Window**: one window, always maximized.
 2. **Shelf**: the desktop, showing live previews of the windows parked on the current virtual desktop.
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.1.0. The settings pages are in English and German.
+Version 1.1.1. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -78,6 +78,9 @@ Then:
 The clicks on tiles are the defaults, all of them can be changed.
 
 Dialogs and Plasma's own settings windows are left alone, windows with a fixed size are not maximized.
+When a window opens on top of another one, such as a picture opened in Dolphin, that one stays open
+behind it and is there again when you close it. Programs started from a panel, the start menu or KRunner
+park it instead. Going to the shelf parks both.
 Spectacle opens on top: taking a screenshot does not park the open window. It always opens
 in its normal size, even if it was maximized on the shelf monitor before.
 
