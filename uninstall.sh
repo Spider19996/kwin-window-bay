@@ -10,6 +10,8 @@ kwriteconfig6 --file kwinrc --group Plugins --key windowbay_flyEnabled --delete
 kpackagetool6 --type=KWin/Effect --remove windowbay_fly
 kpackagetool6 --type=Plasma/Applet --remove org.windowbay.switch
 kpackagetool6 --type=Plasma/Applet --remove org.windowbay.desktop
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.windowbay.keys.desktop"
+rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/windowbay"
 echo "Removed. If Krohnkite should tile this monitor again, clear its ignoreScreen setting."
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/windowbay-places.ini"
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/windowbay-programs.ini"

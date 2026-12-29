@@ -37,6 +37,9 @@ KCM.SimpleKCM {
     property string cfg_buttonOrder
     property string cfg_mediaButtons
     property string cfg_mediaPlace
+    property string cfg_workspaceButtons
+    property var cfg_hiddenWorkspaces: []
+    Vivaldi { id: vivaldi }
     property string cfg_upButton
     property string cfg_openButton
     property string cfg_closeButton
@@ -406,6 +409,30 @@ KCM.SimpleKCM {
                               "Zum Umordnen am Griff ziehen. Per Finger erscheinen die übrigen, wenn du auf den Titel tippst.")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.7
+            }
+            Choice {
+                Kirigami.FormData.label: page.tr("Vivaldi workspaces:", "Vivaldi-Arbeitsbereiche:")
+                model: page.buttonModes
+                chosen: page.cfg_workspaceButtons
+                onPicked: value => page.cfg_workspaceButtons = value
+            }
+            Column {
+                visible: page.cfg_workspaceButtons !== "never" && vivaldi.workspaces.length > 0
+                Kirigami.FormData.label: page.tr("Buttons for:", "Knöpfe für:")
+                Kirigami.FormData.buddyFor: children[0]
+                Repeater {
+                    model: vivaldi.workspaces
+                    QQC2.CheckBox {
+                        required property var modelData
+                        readonly property string key: modelData.id
+                        text: modelData.name || page.tr("Without workspace", "Ohne Arbeitsbereich")
+                        checked: !Array.from(page.cfg_hiddenWorkspaces).includes(key)
+                        onToggled: {
+                            const others = Array.from(page.cfg_hiddenWorkspaces).filter(id => id !== key);
+                            page.cfg_hiddenWorkspaces = checked ? others : others.concat(key);
+                        }
+                    }
+                }
             }
             Choice {
                 Kirigami.FormData.label: page.tr("Previous, pause, next:", "Vorheriger, Pause, Nächster:")

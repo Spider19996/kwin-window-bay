@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.2.2. The settings pages are in English and German.
+Version 1.3.0. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -31,6 +31,7 @@ Plasma 6 on Wayland (developed on Plasma 6.7) and at least two monitors.
 | `effect/` | KWin effect: windows fly straight into their tile and back |
 | `layout/` | Desktop layout "Window Bay" with the live previews |
 | `plasmoid/` | Optional panel button that switches between the modes |
+| `vivaldi/` | Optional: buttons that switch Vivaldi's workspaces on the shelf |
 
 A parked window is a minimized window on the shelf monitor. There is no other state.
 
@@ -195,6 +196,23 @@ Windows that play music or videos get buttons for previous, pause and next on th
 needs a program that supports media keys (MPRIS), as browsers and most players do. A browser has
 only one player for all its windows: the buttons appear on the window that shows the title of the
 track, or on all of them if none does.
+
+## Vivaldi workspaces
+
+A parked Vivaldi window gets a button for each workspace, with the workspace's icon and name. They
+appear in the half of the preview under the mouse: on the side of the main monitor they switch and send
+the window there, on the other side they switch and open it on the shelf monitor. The tab **Buttons**
+can show them always or never, and leave out single workspaces.
+
+`./install.sh` sets this up if Vivaldi is there. It needs a C compiler, `wayland-scanner` and
+`libwayland-dev`. Nothing has to be added to Vivaldi.
+
+Vivaldi offers no interface for its workspaces, so after bringing up the window, Window Bay presses
+Vivaldi's own shortcut: `Ctrl+Shift+1` for the tabs outside any workspace, `2` to `9` for the workspaces.
+A button only appears if Vivaldi still has that shortcut. The
+keys are pressed only while a Vivaldi window has the focus. The program that presses them,
+`windowbay-keys`, needs no special rights and can press nothing else; KWin allows it to by the file
+`org.windowbay.keys.desktop`. Other browsers are not supported.
 
 ## Animation
 

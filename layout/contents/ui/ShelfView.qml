@@ -33,6 +33,8 @@ Item {
     property string closeButton: "hover"
     property string mediaButtons: "always"
     property string mediaPlace: "auto"      // or "topLeft", "top", "topRight", "left", "middle", ...
+    property string workspaceButtons: "hover"       // of Vivaldi windows
+    property var hiddenWorkspaces: []               // ids without a button
     property var buttonOrder: ["close", "open", "up"]   // from left to right
     property string dragWith: "left"    // moves tiles: "left", "meta" or "none"
     // Clicks on a tile: "open", "fetch", "close", "menu" or "none"
@@ -239,9 +241,19 @@ Item {
         return true;
     }
 
+    Vivaldi { id: vivaldi }
+    function isVivaldi(index) { return /vivaldi/i.test(String(all.data(index, TaskManager.AbstractTasksModel.AppId))); }
+    function vivaldiActive() {
+        for (let i = 0; i < all.count; i++) {
+            const index = all.index(i, 0);
+            if (all.data(index, TaskManager.AbstractTasksModel.IsActive) && isVivaldi(index)) return true;
+        }
+        return false;
+    }
+
     // A finger cannot hover. Its first tap on the title shows the hidden buttons instead.
     property string touched: ""     // that window shows them now
-    readonly property bool hides: [upButton, openButton, closeButton].includes("hover")
+    readonly property bool hides: [upButton, openButton, closeButton, workspaceButtons].includes("hover")
     Timer { id: untouch; interval: 5000; onTriggered: shelf.touched = "" }
     function touch(window) { touched = window; untouch.restart(); }
     function shown(mode, hovered) { return mode === "always" || (mode === "hover" && hovered); }
@@ -454,7 +466,7 @@ Item {
                     Rectangle {
                         id: half
                         required property bool modelData
-                        readonly property bool pointed: tile.towards === modelData && !controlsHover.hovered
+                        readonly property bool pointed: tile.towards === modelData && !controlsHover.hovered && !tile.workspacesPointed
                         readonly property int sign: modelData ? 1 : -1
                         width: halves.sideways ? halves.width / 2 - 2 : halves.width
                         height: halves.sideways ? halves.height : halves.height / 2 - 2
@@ -468,12 +480,15 @@ Item {
                         // of its half above or below them.
                         readonly property real centre: halves.x + x + width / 2
                         readonly property bool covered: controls.visible && controls.x < centre + 36 && controls.x + controls.width > centre - 36
-                        readonly property real bandTop: covered ? controls.y - halves.y - 4 : height + y
-                        readonly property real bandBottom: covered ? bandTop + controls.height + 8 : height + y
-                        readonly property real above: Math.max(0, Math.min(y + height, bandTop) - y)
-                        readonly property real below: Math.max(0, y + height - Math.max(y, bandBottom))
+                        readonly property int edge: tile.showsWorkspaces && !halves.sideways ? 56 : 0
+                        readonly property real upper: y + (shelf.mainWay.y * sign < 0 ? edge : 0)
+                        readonly property real lower: y + height - (shelf.mainWay.y * sign > 0 ? edge : 0)
+                        readonly property real bandTop: covered ? controls.y - halves.y - 4 : lower
+                        readonly property real bandBottom: covered ? bandTop + controls.height + 8 : lower
+                        readonly property real above: Math.max(0, Math.min(lower, bandTop) - upper)
+                        readonly property real below: Math.max(0, lower - Math.max(upper, bandBottom))
                         readonly property real free: Math.max(above, below)
-                        readonly property real from: above >= below ? 0 : height - below
+                        readonly property real from: above >= below ? upper - y : lower - below - y
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.max(22, Math.min(64, half.width * 0.6, half.free * 0.8))
@@ -567,6 +582,81 @@ Item {
                         glyph: "next"
                         hint: shelf.tr("Next", "Nächster Titel")
                         onClicked: controls.player.Next()
+                    }
+                }
+            }
+            // The workspaces of a Vivaldi window, in the half under the pointer: a click switches, and the
+            // window goes to the main monitor or opens here, as that half says.
+            readonly property bool browser: shelf.workspaceButtons !== "never" && /vivaldi/i.test(String(model.AppId))
+            readonly property var workspaces: browser
+                ? vivaldi.workspaces.filter(space => !Array.from(shelf.hiddenWorkspaces).includes(space.id)) : []
+            onPointedChanged: if (pointed && browser) vivaldi.refresh()     // they may have changed
+            onBrowserChanged: if (browser) vivaldi.refresh()                // just parked
+            readonly property bool showsWorkspaces: workspaces.length > 0 && shelf.shown(shelf.workspaceButtons, pointed)
+            property int workspacesPointed: 0
+            Repeater {
+                model: [true, false]        // towards the main monitor, and away from it
+                Rectangle {
+                    id: spaces
+                    required property bool modelData
+                    readonly property bool sideways: shelf.mainWay.x !== 0
+                    readonly property int sign: modelData ? 1 : -1
+                    // Only in the half under the pointer, so they are never there twice.
+                    visible: tile.showsWorkspaces && modelData === (tile.over && tile.towards)
+                    // At the outer edge of its half.
+                    x: !sideways ? Math.round((parent.width - width) / 2)
+                        : shelf.mainWay.x * sign < 0 ? shelf.inset + 8 : parent.width - width - shelf.inset - 8
+                    y: sideways ? Math.round((shelf.inset + parent.height - shelf.header - height) / 2)
+                        : shelf.mainWay.y * sign < 0 ? shelf.inset + 8 : parent.height - shelf.header - height - 8
+                    width: spaceRow.width + 12
+                    height: spaceRow.height + 12
+                    radius: shelf.tileRadius
+                    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
+                    HoverHandler { onHoveredChanged: tile.workspacesPointed += hovered ? 1 : -1 }
+                    MouseArea { anchors.fill: parent }
+                    Grid {
+                        id: spaceRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        columns: spaces.sideways ? 1 : tile.workspaces.length
+                        Repeater {
+                            model: tile.workspaces
+                            TileButton {
+                                id: space
+                                required property var modelData
+                                width: 36
+                                height: 36
+                                hint: (modelData.name || shelf.tr("Without workspace", "Ohne Arbeitsbereich")) + " – "
+                                    + (spaces.modelData ? shelf.tr("on the main monitor", "auf den Hauptmonitor")
+                                        : shelf.tr("open here", "hier öffnen"))
+                                onClicked: {
+                                    vivaldi.switchTo(modelData, shelf.vivaldiActive);
+                                    if (spaces.modelData) shelf.fetch(tile.index);
+                                    else shelf.open(tile.index);
+                                }
+                                // Vivaldi draws its icons in the text colour.
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 20; height: 20
+                                    sourceSize: Qt.size(40, 40)
+                                    visible: space.modelData.icon !== "" && space.modelData.emoji === ""     // an emoji wins
+                                    source: visible ? "data:image/svg+xml;utf8," + encodeURIComponent(
+                                        space.modelData.icon.replace(/currentColor/g, String(Kirigami.Theme.textColor))) : ""
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: text !== ""
+                                    text: space.modelData.emoji
+                                    font.pixelSize: 18
+                                }
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 20; height: 20
+                                    visible: space.modelData.icon === "" && space.modelData.emoji === ""
+                                    source: "window"
+                                }
+                            }
+                        }
                     }
                 }
             }

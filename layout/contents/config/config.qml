@@ -3,7 +3,7 @@ import org.kde.plasma.configuration
 
 ConfigModel {
     ConfigCategory {
-        name: "Window Bay 1.2.2"      // keep in step with metadata.json
+        name: "Window Bay 1.3.0"      // keep in step with metadata.json
         icon: "view-grid"
         source: "ConfigShelf.qml"
     }

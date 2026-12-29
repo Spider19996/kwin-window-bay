@@ -30,4 +30,22 @@ qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript windowbay >/d
 qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect windowbay_fly >/dev/null || true
 qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
 qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect windowbay_fly >/dev/null || true
+# Optional: buttons for Vivaldi's workspaces. A small program presses Vivaldi's
+# shortcuts for them, which KWin only allows with the desktop file below.
+if [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/vivaldi" ]; then
+    data="${XDG_DATA_HOME:-$HOME/.local/share}"
+    share="$data/windowbay/vivaldi"
+    if wayland-scanner client-header vivaldi/fake-input.xml "$build/fake-input.h" 2>/dev/null &&
+        wayland-scanner private-code vivaldi/fake-input.xml "$build/fake-input.c" &&
+        cc -O2 -I"$build" -o "$build/windowbay-keys" vivaldi/windowbay-keys.c "$build/fake-input.c" \
+            $(pkg-config --cflags --libs wayland-client); then
+        mkdir -p "$share" "$data/applications"
+        install -m755 "$build/windowbay-keys" vivaldi/windowbay-vivaldi "$share/"
+        printf '[Desktop Entry]\nType=Application\nName=Window Bay keys\nExec=%s\nNoDisplay=true\nX-KDE-Wayland-Interfaces=org_kde_kwin_fake_input\n' \
+            "$share/windowbay-keys" >"$data/applications/org.windowbay.keys.desktop"
+        kbuildsycoca6 >/dev/null 2>&1 || true
+    else
+        echo "Vivaldi workspaces skipped: needs a C compiler, wayland-scanner and libwayland-dev."
+    fi
+fi
 echo "Window Bay installed and loaded."

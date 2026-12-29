@@ -148,6 +148,8 @@ ContainmentItem {
             closeButton: Plasmoid.configuration.closeButton
             mediaButtons: Plasmoid.configuration.mediaButtons
             mediaPlace: Plasmoid.configuration.mediaPlace
+            workspaceButtons: Plasmoid.configuration.workspaceButtons
+            hiddenWorkspaces: Plasmoid.configuration.hiddenWorkspaces
             dragWith: Plasmoid.configuration.tileDrag
             leftAction: Plasmoid.configuration.tileLeft
             split: Plasmoid.configuration.tileSplit

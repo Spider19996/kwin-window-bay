@@ -21,6 +21,8 @@
     <entry name="mediaButtons" type="String"><default>always</default></entry>
     <!-- on the preview: auto, topLeft, top, topRight, left, middle, right, bottomLeft, bottom or bottomRight -->
     <entry name="mediaPlace" type="String"><default>auto</default></entry>
+    <entry name="workspaceButtons" type="String"><default>hover</default></entry>
+    <entry name="hiddenWorkspaces" type="StringList"><default></default></entry>
     <!-- from left to right -->
     <entry name="buttonOrder" type="String"><default>close,open,up</default></entry>
     <!-- the preview of a tile has two halves: send to the main monitor, or open here -->
