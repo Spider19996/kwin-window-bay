@@ -89,10 +89,39 @@ Item {
         const center = () => {
             w.maximizedChanged.disconnect(center);
             const g = w.frameGeometry, a = ws.clientArea(KWinComponents.Workspace.PlacementArea, w);
+            // Otherwise a tiling script has already given it a place.
+            if (g.x !== a.x || g.y !== a.y || g.width >= a.width || g.height >= a.height) return;
             w.frameGeometry = { x: a.x + Math.max(0, (a.width - g.width) / 2), y: a.y + Math.max(0, (a.height - g.height) / 2), width: g.width, height: g.height };
         };
         w.maximizedChanged.connect(center);
         w.setMaximize(false, false);
+    }
+    // Many programs remember that they were maximized and open like that again, on any
+    // monitor. If that comes from the shelf monitor, they open in normal size elsewhere,
+    // so that a tiling script can arrange them. Maximized elsewhere by the user: kept.
+    function lastBelow(w) {
+        const app = String(w.resourceClass), shelf = shelfScreen();
+        if (ws.windows.some(o => o.normalWindow && !o.deleted && String(o.resourceClass) === app && o.output === shelf)) return true;
+        const closed = JSON.parse(store.closed);
+        if (app in closed) return closed[app];
+        return JSON.parse(store.windows).some(r => r.app === app && r.output === shelf.name);
+    }
+    function openNormal(w) {
+        if (!ready() || !managed(w) || spectacle(w) || w.fullScreen || !isMaximized(w) || !lastBelow(w)) return;
+        log("normal size: " + w.caption);
+        // Later, once Krohnkite knows the window as well: otherwise it misses the change
+        // and takes the window for maximized from then on.
+        Qt.callLater(() => { if (managed(w) && isMaximized(w)) unmaximize(w); });
+    }
+    // The window is already marked as deleted here, so managed() does not work.
+    function rememberClosed(w) {
+        const app = String(w.resourceClass), shelf = shelfScreen();
+        if (!shelf || !app || !w.normalWindow || w.transient || !w.output || spectacle(w) || plasmaDialog(w)) return;
+        const closed = JSON.parse(store.closed), below = w.output === shelf;
+        if (closed[app] === below) return;
+        closed[app] = below;
+        store.closed = JSON.stringify(closed);
+        store.sync();
     }
     // Settings of the desktop and of widgets: meant to be small, not maximized.
     function plasmaDialog(w) { return /plasmashell$/.test(String(w.resourceClass)); }
@@ -465,6 +494,7 @@ Item {
         const screen = launch && ws.screens.find(s => s.name === launch.output);
         if (!screen) return false;
         launch.until = Math.min(launch.until, Date.now() + 3000);   // a splash screen may come first
+        if (screen !== shelfScreen()) openNormal(w);
         if (w.output === screen) return true;
         log("open at panel: " + w.caption + " on " + screen.name);
         ws.sendClientToScreen(w, screen);
@@ -507,6 +537,7 @@ Item {
         id: store
         location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/windowbay-places.ini"
         property string windows: "[]"
+        property string closed: "{}"    // program -> whether its last window was closed on the shelf monitor
     }
     function savePlaces() {
         // Not while logging in (the old places are still needed) or out.
@@ -548,6 +579,7 @@ Item {
         if (screen === shelfScreen() && place.hidden) {
             if (onShelf(w)) minimize(w); else park(w);
         } else {
+            if (screen !== shelfScreen()) openNormal(w);
             if (w.output !== screen) ws.sendClientToScreen(w, screen);
             if (place.hidden) hide(w);
             else if (screen === shelfScreen()) queueFront(w);
@@ -685,6 +717,8 @@ Item {
             if (root.onShelf(w) && !root.spectacle(w)) {
                 if (!fromPanel) root.openedOnTop(w);
                 root.queueFront(w);
+            } else if (!fromPanel) {
+                root.openNormal(w);
             }
         }
         function onWindowActivated(w) {
@@ -697,6 +731,7 @@ Item {
         }
         function onWindowRemoved(w) {
             if (!w) return;
+            root.rememberClosed(w);
             if (root.partUsed(w) && w.output) root.closedPart = { output: w.output.name, time: Date.now() };
             root.early = root.early.filter(o => o !== w);
             if (w.normalWindow) root.holdUntil = Date.now() + 20000;

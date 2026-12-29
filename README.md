@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.2.0. The settings pages are in English and German.
+Version 1.2.1. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -99,6 +99,8 @@ behind it and is there again when you close it. Programs started from a panel, t
 park it instead. Going to the shelf parks both.
 Spectacle opens on top: taking a screenshot does not park the open window. It always opens
 in its normal size, even if it was maximized on the shelf monitor before.
+The same goes for every program that was last closed on the shelf monitor: opened on another monitor it
+gets its normal size, so a tiling script can arrange it. A window you maximized there yourself stays maximized.
 
 ## Mouse actions
 
