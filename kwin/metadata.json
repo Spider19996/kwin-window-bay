@@ -6,7 +6,7 @@
     "Icon": "view-grid",
     "Authors": [{ "Name": "Robin Zimmermann" }],
     "Id": "windowbay",
-    "Version": "1.2.1",
+    "Version": "1.2.2",
     "License": "GPL-3.0-or-later",
     "EnabledByDefault": false
   },

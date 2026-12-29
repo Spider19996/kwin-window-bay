@@ -113,14 +113,35 @@ Item {
         // and takes the window for maximized from then on.
         Qt.callLater(() => { if (managed(w) && isMaximized(w)) unmaximize(w); });
     }
-    // The window is already marked as deleted here, so managed() does not work.
-    function rememberClosed(w) {
-        const app = String(w.resourceClass), shelf = shelfScreen();
-        if (!shelf || !app || !w.normalWindow || w.transient || !w.output || spectacle(w) || plasmaDialog(w)) return;
-        const closed = JSON.parse(store.closed), below = w.output === shelf;
-        if (closed[app] === below) return;
-        closed[app] = below;
-        store.closed = JSON.stringify(closed);
+    // Some programs maximize themselves only after opening, and right after logging in
+    // the monitors may not be ready yet. So new windows are watched for a while.
+    property var fresh: []          // { window, until }
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.fresh.length > 0
+        onTriggered: {
+            root.fresh = root.fresh.filter(f => f.window && !f.window.deleted && Date.now() < f.until);
+            root.fresh.forEach(f => {
+                const w = f.window;
+                if (w.minimized || !w.output || w.output === root.shelfScreen() || root.travelling.some(t => t.window === w)) return;
+                root.openNormal(w);
+            });
+        }
+    }
+    // Below: true. Maximized elsewhere: the user wants that, false. Otherwise it stays as
+    // it was, because the program may still remember the size from the shelf monitor.
+    // Closed windows are already marked as deleted, so managed() does not work here.
+    function rememberSize(windows) {
+        const shelf = shelfScreen();
+        if (!shelf || ws.screens.length < 2) return;
+        const closed = JSON.parse(store.closed);
+        const list = windows.filter(w => String(w.resourceClass) && w.normalWindow && !w.transient && w.output && !spectacle(w) && !plasmaDialog(w));
+        list.forEach(w => { if (w.output !== shelf && isMaximized(w) && !fresh.some(f => f.window === w)) closed[String(w.resourceClass)] = false; });
+        list.forEach(w => { if (w.output === shelf) closed[String(w.resourceClass)] = true; });
+        const text = JSON.stringify(closed);
+        if (text === store.closed) return;
+        store.closed = text;
         store.sync();
     }
     // Settings of the desktop and of widgets: meant to be small, not maximized.
@@ -537,11 +558,12 @@ Item {
         id: store
         location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/windowbay-places.ini"
         property string windows: "[]"
-        property string closed: "{}"    // program -> whether its last window was closed on the shelf monitor
+        property string closed: "{}"    // program -> whether its size comes from the shelf monitor
     }
     function savePlaces() {
         // Not while logging in (the old places are still needed) or out.
         if (loggingIn || Date.now() < holdUntil || !ready()) return;
+        rememberSize(ws.windows.filter(w => managed(w)));
         const now = ws.windows.filter(w => managed(w) && w.output && String(w.resourceClass)).map(w => ({
             app: String(w.resourceClass), title: String(w.caption), output: w.output.name,
             hidden: w.minimized, desktop: w.desktops.length ? w.desktops[0].id : "" }));
@@ -706,6 +728,7 @@ Item {
         function onWindowAdded(w) {
             if (!w) return;
             root.hook(w);
+            if (root.managed(w)) root.fresh = root.fresh.concat({ window: w, until: Date.now() + (root.loggingIn ? 15000 : 5000) });
             // Start menu or KRunner: what opens next was started by hand.
             if (root.loggingIn && root.plasmaPart(w) && (w.appletPopup || w.popupWindow || /krunner$/.test(String(w.resourceClass)))
                 && !w.notification && !w.criticalNotification && !w.onScreenDisplay && !w.tooltip) root.byHandAt = Date.now();
@@ -731,7 +754,8 @@ Item {
         }
         function onWindowRemoved(w) {
             if (!w) return;
-            root.rememberClosed(w);
+            root.rememberSize([w]);
+            root.fresh = root.fresh.filter(f => f.window !== w);
             if (root.partUsed(w) && w.output) root.closedPart = { output: w.output.name, time: Date.now() };
             root.early = root.early.filter(o => o !== w);
             if (w.normalWindow) root.holdUntil = Date.now() + 20000;
