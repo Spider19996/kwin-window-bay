@@ -36,10 +36,12 @@ KCM.SimpleKCM {
     property string cfg_metaLeft
     property string cfg_buttonOrder
     property string cfg_mediaButtons
+    property string cfg_mediaPlace
     property string cfg_upButton
     property string cfg_openButton
     property string cfg_closeButton
     property string cfg_tileLeft
+    property alias cfg_tileSplit: tileSplit.checked
     property string cfg_tileMiddle
     property string cfg_tileRight
     property string cfg_tileCtrlRight
@@ -411,6 +413,18 @@ KCM.SimpleKCM {
                 chosen: page.cfg_mediaButtons
                 onPicked: value => page.cfg_mediaButtons = value
             }
+            Choice {
+                enabled: page.cfg_mediaButtons !== "never"
+                Kirigami.FormData.label: page.tr("Where on the preview:", "Wo auf der Vorschau:")
+                model: [{ text: page.tr("Automatic (keeps the arrows visible)", "Automatisch (Pfeile bleiben sichtbar)"), value: "auto" },
+                        { text: page.tr("Top left", "Oben links"), value: "topLeft" }, { text: page.tr("Top", "Oben"), value: "top" },
+                        { text: page.tr("Top right", "Oben rechts"), value: "topRight" }, { text: page.tr("Left", "Links"), value: "left" },
+                        { text: page.tr("Middle", "Mitte"), value: "middle" }, { text: page.tr("Right", "Rechts"), value: "right" },
+                        { text: page.tr("Bottom left", "Unten links"), value: "bottomLeft" }, { text: page.tr("Bottom", "Unten"), value: "bottom" },
+                        { text: page.tr("Bottom right", "Unten rechts"), value: "bottomRight" }]
+                chosen: page.cfg_mediaPlace
+                onPicked: value => page.cfg_mediaPlace = value
+            }
             QQC2.Label {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
                 wrapMode: Text.WordWrap
@@ -480,6 +494,19 @@ KCM.SimpleKCM {
                 opacity: 0.7
             }
             Item { Kirigami.FormData.label: page.tr("On a tile", "Auf einer Kachel"); Kirigami.FormData.isSection: true }
+            QQC2.CheckBox {
+                id: tileSplit
+                Kirigami.FormData.label: page.tr("Preview:", "Vorschau:")
+                text: page.tr("Split into two halves: send away or open here", "In zwei Hälften teilen: wegschicken oder hier öffnen")
+            }
+            QQC2.Label {
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                wrapMode: Text.WordWrap
+                text: page.tr("A click in the half towards the main monitor sends the window there, in the other half it opens here. The bar with the title and buttons is not part of it.",
+                              "Ein Klick in die Hälfte Richtung Hauptmonitor schickt das Fenster dorthin, in die andere öffnet er es hier. Die Leiste mit Titel und Knöpfen gehört nicht dazu.")
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+            }
             Choice {
                 Kirigami.FormData.label: page.tr("Left click or tap:", "Linksklick oder Tippen:")
                 model: page.tileActions

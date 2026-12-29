@@ -8,7 +8,7 @@
     "Authors": [{ "Name": "Robin Zimmermann" }],
     "Id": "org.windowbay.desktop",
     "Category": "Containments",
-    "Version": "1.1.1",
+    "Version": "1.2.0",
     "License": "GPL-3.0-or-later"
   },
   "X-Plasma-API-Minimum-Version": "6.0",

@@ -32,6 +32,7 @@ Item {
     property string openButton: "always"
     property string closeButton: "hover"
     property string mediaButtons: "always"
+    property string mediaPlace: "auto"      // or "topLeft", "top", "topRight", "left", "middle", ...
     property var buttonOrder: ["close", "open", "up"]   // from left to right
     property string dragWith: "left"    // moves tiles: "left", "meta" or "none"
     // Clicks on a tile: "open", "fetch", "close", "menu" or "none"
@@ -39,6 +40,16 @@ Item {
     property string middleAction: "close"
     property string rightAction: "menu"
     property string ctrlRightAction: "fetch"
+    // With split, the preview has two halves: the one towards the main monitor sends
+    // the window there, the other one opens it here. The bar below keeps its buttons.
+    property bool split: true
+    property rect mainGeometry
+    readonly property string mainSide: Arrange.side(screenGeometry, mainGeometry)
+    readonly property string mainIcon: ({ up: "go-up", down: "go-down", left: "go-previous", right: "go-next" })[mainSide]
+    readonly property point mainWay: ({ up: Qt.point(0, -1), down: Qt.point(0, 1), left: Qt.point(-1, 0), right: Qt.point(1, 0) })[mainSide]
+    function towardsMain(tile, x, y) {      // a point of the shelf
+        return (x - tile.x - tile.width / 2) * mainWay.x + (y - tile.y - (tile.height - header) / 2) * mainWay.y > 0;
+    }
     property string align: "center"     // or "top", "bottom", "left", "right", "topLeft", ...
     property bool finger: false     // a touch is no hover
     property string arrangement: "triangleDown"     // see arrange.js
@@ -249,7 +260,7 @@ Item {
         id: menu
         property int row: -1
         PlasmaExtras.MenuItem { text: shelf.tr("Open here", "Hier öffnen"); icon: "window"; onClicked: shelf.open(menu.row) }
-        PlasmaExtras.MenuItem { text: shelf.tr("Send to main monitor", "Auf den Hauptmonitor"); icon: "go-up"; onClicked: shelf.fetch(menu.row) }
+        PlasmaExtras.MenuItem { text: shelf.tr("Send to main monitor", "Auf den Hauptmonitor"); icon: shelf.mainIcon; onClicked: shelf.fetch(menu.row) }
         PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem { text: shelf.tr("Close", "Schließen"); icon: "window-close"; onClicked: shelf.close(menu.row) }
     }
@@ -285,7 +296,17 @@ Item {
             readonly property bool pointed: tile.over || shelf.touched === window
             x: dragged ? dragAt.x : spot.x
             y: dragged ? dragAt.y : spot.y
-            z: dragged ? 2 : raised ? 1 : 0
+            z: dragged ? 2 : raised || over ? 1 : 0
+            // Measured on the shelf, which stays in place, or the tile would flicker at its middle.
+            readonly property point pointer: {
+                const at = tileHover.point.scenePosition;
+                return Qt.point(at.x - shelf.x, at.y - shelf.y);
+            }
+            readonly property bool splitting: shelf.split && over && !dragged && pointer.y < y + height - shelf.header
+            readonly property bool towards: shelf.towardsMain(tile, pointer.x, pointer.y)
+            // A little larger under the mouse.
+            scale: over && !dragged ? 1.04 : 1
+            Behavior on scale { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             width: spot.width
             height: spot.height
             radius: shelf.tileRadius
@@ -366,6 +387,11 @@ Item {
                     if (mouse.source !== Qt.MouseEventNotSynthesized && mouse.button === Qt.LeftButton && shelf.hides
                         && mouse.y > height - shelf.header && shelf.touched !== tile.window) { shelf.touch(tile.window); return; }
                     shelf.touched = "";
+                    if (shelf.split && mouse.button === Qt.LeftButton && mouse.y < height - shelf.header) {
+                        const at = mapToItem(shelf, mouse.x, mouse.y);
+                        shelf.act(shelf.towardsMain(tile, at.x, at.y) ? "fetch" : "open", tile, mouse.x, mouse.y);
+                        return;
+                    }
                     shelf.act(
                     mouse.button === Qt.MiddleButton ? shelf.middleAction
                     : mouse.button === Qt.LeftButton ? shelf.leftAction
@@ -415,13 +441,82 @@ Item {
                     radius: shelf.previewRadius
                 }
             }
+            // The two halves: the arrow sends the window to the main monitor, the other one opens it here.
+            Item {
+                id: halves
+                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top; margins: shelf.inset; bottomMargin: 0 }
+                readonly property bool sideways: shelf.mainWay.x !== 0
+                opacity: tile.splitting ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+                Repeater {
+                    model: [true, false]        // towards the main monitor, and away from it
+                    Rectangle {
+                        id: half
+                        required property bool modelData
+                        readonly property bool pointed: tile.towards === modelData && !controlsHover.hovered
+                        readonly property int sign: modelData ? 1 : -1
+                        width: halves.sideways ? halves.width / 2 - 2 : halves.width
+                        height: halves.sideways ? halves.height : halves.height / 2 - 2
+                        x: halves.sideways && shelf.mainWay.x * sign > 0 ? halves.width - width : 0
+                        y: !halves.sideways && shelf.mainWay.y * sign > 0 ? halves.height - height : 0
+                        radius: shelf.previewRadius
+                        color: Qt.alpha(pointed ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor, pointed ? 0.35 : 0.25)
+                        border.width: pointed ? 2 : 1
+                        border.color: pointed ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                        // The arrow keeps clear of the media buttons: it uses the larger part
+                        // of its half above or below them.
+                        readonly property real centre: halves.x + x + width / 2
+                        readonly property bool covered: controls.visible && controls.x < centre + 36 && controls.x + controls.width > centre - 36
+                        readonly property real bandTop: covered ? controls.y - halves.y - 4 : height + y
+                        readonly property real bandBottom: covered ? bandTop + controls.height + 8 : height + y
+                        readonly property real above: Math.max(0, Math.min(y + height, bandTop) - y)
+                        readonly property real below: Math.max(0, y + height - Math.max(y, bandBottom))
+                        readonly property real free: Math.max(above, below)
+                        readonly property real from: above >= below ? 0 : height - below
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.max(22, Math.min(64, half.width * 0.6, half.free * 0.8))
+                            y: Math.max(half.from + 2, Math.min(half.from + half.free - height - 2, (half.height - height) / 2))
+                            height: width
+                            radius: width / 2
+                            color: half.pointed ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.backgroundColor, 0.85)
+                            border.width: 2
+                            border.color: half.pointed ? Kirigami.Theme.highlightedTextColor : Qt.alpha(Kirigami.Theme.textColor, 0.5)
+                            Shape {
+                                anchors.centerIn: parent
+                                width: 36; height: 36
+                                scale: parent.width / 72
+                                rotation: half.modelData ? ({ up: 0, right: 90, down: 180, left: 270 })[shelf.mainSide] : 0
+                                preferredRendererType: Shape.CurveRenderer
+                                ShapePath {
+                                    strokeColor: half.pointed ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                    strokeWidth: 6
+                                    fillColor: "transparent"
+                                    capStyle: ShapePath.RoundCap
+                                    joinStyle: ShapePath.RoundJoin
+                                    // An arrow to the main monitor, or "full screen": the window stays on this one.
+                                    PathSvg { path: half.modelData ? "M6 23 L18 11 L30 23" : "M7 13 V7 H13 M23 7 H29 V13 M29 23 V29 H23 M13 29 H7 V23" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Rectangle {
                 id: controls
                 readonly property var player: media.item && shelf.mediaButtons !== "never"
                     ? media.item.of(tile.model.LauncherUrlWithoutIcon, tile.model.AppPid, media.item.revision) : null
                 visible: player !== null && media.item.active(player) && shelf.shown(shelf.mediaButtons, tile.pointed)
                     && shelf.playsIn(player, String(tile.model.display), tile.model.AppPid, shelf.titles)
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: bar.top; bottomMargin: 8 }
+                // "auto": with halves above each other on the line between them, else at the bottom.
+                // A small preview has room for both arrows only in the middle of its height.
+                readonly property bool stacked: shelf.split && shelf.mainWay.x === 0
+                readonly property string at: shelf.mediaPlace !== "auto" ? shelf.mediaPlace : stacked ? "middle" : "bottom"
+                readonly property string row: /^bottom/.test(at) ? "bottom" : /^top/.test(at) ? "top" : "middle"
+                x: /left$/i.test(at) ? shelf.inset + 8 : /right$/i.test(at) ? parent.width - width - shelf.inset - 8 : Math.round((parent.width - width) / 2)
+                y: row === "middle" || (stacked && bar.y - shelf.inset < 180) ? Math.round((shelf.inset + bar.y - height) / 2)
+                    : row === "top" ? shelf.inset + 8 : bar.y - height - 8
                 // A normal button with an own symbol, as those of most icon themes have a circle.
                 component MediaButton: TileButton {
                     id: button
@@ -448,6 +543,7 @@ Item {
                 height: mediaRow.height + 12
                 radius: shelf.tileRadius
                 color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)    // readable on any picture
+                HoverHandler { id: controlsHover }
                 MouseArea { anchors.fill: parent }      // a click beside a button or on a disabled one is no click on the tile
                 Row {
                     id: mediaRow
@@ -525,7 +621,7 @@ Item {
                     anchors { right: parent.right; rightMargin: bar.marginOf("up"); verticalCenter: parent.verticalCenter }
                     mode: shelf.upButton
                     visible: shelf.shown(mode, tile.pointed)
-                    icon.name: "go-up"
+                    icon.name: shelf.mainIcon
                     hint: shelf.tr("Send to main monitor", "Auf den Hauptmonitor")
                     onClicked: shelf.fetch(tile.index)
                 }

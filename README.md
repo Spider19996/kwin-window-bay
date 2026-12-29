@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.1.1. The settings pages are in English and German.
+Version 1.2.0. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -64,7 +64,9 @@ Then:
 | `Meta` + right click (optional) | Put the window under the pointer on the shelf |
 | `Meta` + left click (optional) | Open it maximized on the shelf monitor, or send it back up |
 | Panel button | Switch between window and shelf |
-| Click or tap a tile, or its arrow | Send the window to the main monitor |
+| Click or tap a preview, half towards the main monitor | Send the window to the main monitor |
+| Click or tap the other half | Open the window maximized on the shelf monitor |
+| Arrow button, or click on the title | Send the window to the main monitor |
 | “Open here” button on a tile | Open the window maximized on the shelf monitor |
 | Tap the title of a tile with a finger | Show the hidden buttons first, a second tap acts like a click |
 | Drag a tile | Rearrange the tiles |
@@ -76,6 +78,20 @@ Then:
 | Minimize button of the window | Back to the shelf |
 
 The clicks on tiles are the defaults, all of them can be changed.
+
+With the mouse on a tile, it grows a little, and its preview is split into two halves: an arrow
+points to the main monitor, the “full screen” symbol in the other half opens the window here. The halves follow the arrangement of your monitors: with the main monitor above, the upper half
+sends the window up; with the main monitor on the right, the right half sends it to the right. With more
+than two monitors, choose the main one in the settings (tab **Monitors**).
+
+Play and pause sit on the line between the upper and lower half, or at the bottom beside each other, so
+both symbols stay visible. Their place can be changed (tab Buttons): automatic, middle,
+top, bottom, left, right or one of the corners. On very small tiles with halves above each other they
+stay at half height.
+
+The split can be turned off (tab Mouse, **Preview**), then **Left click or tap** applies to the whole tile.
+The bar with the title and buttons is never part of the halves, so both work at the same time. The buttons
+can be hidden as well (tab Buttons).
 
 Dialogs and Plasma's own settings windows are left alone, windows with a fixed size are not maximized.
 When a window opens on top of another one, such as a picture opened in Dolphin, that one stays open
@@ -109,8 +125,8 @@ Right-click the desktop of the shelf monitor → Desktop and Wallpaper → **Win
 | Counter | Triangle in a corner with the number of parked windows: on/off, colour (accent colour by default), corner, size |
 | Desktops | Strip of virtual desktops: top (default), bottom or off, and its height |
 
-To have a click open the window on the shelf monitor instead, set **Left click or tap** to “Open here”
-(tab Mouse). The “Open here” button can then be hidden (tab Buttons).
+To have a click do the same on the whole tile, turn off the split (tab Mouse) and set **Left click or
+tap** to “Open here” or “Send to main monitor”. The buttons can be hidden (tab Buttons).
 
 Arrangements: centered rows with the wide ones on top (three windows become 2 + 1, the default) or at
 the bottom, a plain grid, the first window large with the others beside it, one row, or one column.

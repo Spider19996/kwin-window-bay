@@ -10,6 +10,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.draganddrop as DragDrop
 import org.kde.plasma.private.containmentlayoutmanager as ContainmentLayoutManager
+import "arrange.js" as Arrange
 
 ContainmentItem {
     id: root
@@ -132,6 +133,7 @@ ContainmentItem {
             id: shelfView
             finger: glass.finger
             screenGeometry: root.screenGeometry
+            mainGeometry: Arrange.mainScreen(Qt.application.screens, root.screenGeometry, Plasmoid.configuration.mainOutput)
             visible: !appletsLayout.editMode    // do not cover widgets while arranging them
             tileOpacity: Plasmoid.configuration.tileOpacity / 100
             previewOpacity: Plasmoid.configuration.previewOpacity / 100
@@ -145,8 +147,10 @@ ContainmentItem {
             openButton: Plasmoid.configuration.openButton
             closeButton: Plasmoid.configuration.closeButton
             mediaButtons: Plasmoid.configuration.mediaButtons
+            mediaPlace: Plasmoid.configuration.mediaPlace
             dragWith: Plasmoid.configuration.tileDrag
             leftAction: Plasmoid.configuration.tileLeft
+            split: Plasmoid.configuration.tileSplit
             middleAction: Plasmoid.configuration.tileMiddle
             rightAction: Plasmoid.configuration.tileRight
             ctrlRightAction: Plasmoid.configuration.tileCtrlRight

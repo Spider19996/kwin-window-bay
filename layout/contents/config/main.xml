@@ -19,8 +19,12 @@
     <entry name="openButton" type="String"><default>always</default></entry>
     <entry name="closeButton" type="String"><default>hover</default></entry>
     <entry name="mediaButtons" type="String"><default>always</default></entry>
+    <!-- on the preview: auto, topLeft, top, topRight, left, middle, right, bottomLeft, bottom or bottomRight -->
+    <entry name="mediaPlace" type="String"><default>auto</default></entry>
     <!-- from left to right -->
     <entry name="buttonOrder" type="String"><default>close,open,up</default></entry>
+    <!-- the preview of a tile has two halves: send to the main monitor, or open here -->
+    <entry name="tileSplit" type="Bool"><default>true</default></entry>
     <!-- open, fetch, close, menu or none -->
     <entry name="tileLeft" type="String"><default>fetch</default></entry>
     <entry name="tileMiddle" type="String"><default>close</default></entry>

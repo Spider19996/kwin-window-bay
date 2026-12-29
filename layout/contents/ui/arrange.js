@@ -66,3 +66,18 @@ function arrange(kind, count, space) {
     });
     return { width: width, height: rows.length * h + (rows.length - 1) * gap, places: places };
 }
+
+// Geometry of the main monitor: the one chosen in the settings, or the largest other one.
+function mainScreen(screens, here, chosen) {
+    const others = Array.from(screens).filter(s => s.virtualX !== here.x || s.virtualY !== here.y);
+    const s = others.find(s => s.name === chosen) || others.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    return s ? Qt.rect(s.virtualX, s.virtualY, s.width, s.height) : here;
+}
+
+// On which side of this monitor another one is: "up", "down", "left" or "right".
+function side(here, other) {
+    const away = {
+        up: here.y - other.y - other.height, down: other.y - here.y - here.height,
+        left: here.x - other.x - other.width, right: other.x - here.x - here.width };
+    return Object.keys(away).reduce((best, name) => away[name] > away[best] ? name : best, "up");
+}

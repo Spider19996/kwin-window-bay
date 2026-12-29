@@ -8,6 +8,7 @@ import org.kde.ksvg as KSvg
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.workspace.dbus as DBus
 import org.kde.taskmanager as TaskManager
+import "arrange.js" as Arrange
 
 Item {
     id: strip
@@ -24,11 +25,7 @@ Item {
     property string renaming: ""
 
     // The pictures show the windows of the main monitor.
-    readonly property rect main: {
-        const others = Qt.application.screens.filter(s => s.virtualX !== here.x || s.virtualY !== here.y);
-        const s = others.find(s => s.name === mainOutput) || others.sort((a, b) => b.width * b.height - a.width * a.height)[0];
-        return s ? Qt.rect(s.virtualX, s.virtualY, s.width, s.height) : here;
-    }
+    readonly property rect main: Arrange.mainScreen(Qt.application.screens, here, mainOutput)
     readonly property real factor: size / Math.max(1, main.height)
 
     width: Math.min(maxWidth, row.width + 16)
