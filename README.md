@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.3.1. The settings pages are in English and German.
+Version 1.4.0. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -127,6 +127,9 @@ Right-click the desktop of the shelf monitor → Desktop and Wallpaper → **Win
 | Folders | Desktop icons as docks: top, bottom, both or hidden, icon size, what opens the content of a folder (click, hover or never), icons or list |
 | Counter | Triangle in a corner with the number of parked windows: on/off, colour (accent colour by default), corner, size |
 | Desktops | Strip of virtual desktops: top (default), bottom or off, and its height |
+
+The programs for the task bar click are listed as chips (tab Mouse): remove one with ×, or pick
+any installed program with **Add…**. The list starts with programs known to have only one window.
 
 To have a click do the same on the whole tile, turn off the split (tab Mouse) and set **Left click or
 tap** to “Open here” or “Send to main monitor”. The buttons can be hidden (tab Buttons).

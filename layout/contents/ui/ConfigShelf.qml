@@ -5,8 +5,6 @@ import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
-import org.kde.taskmanager as TaskManager
-import "programs.js" as Programs
 
 KCM.SimpleKCM {
     id: page
@@ -60,18 +58,6 @@ KCM.SimpleKCM {
     property alias cfg_folderSize: folderSize.value
 
     function tr(en, de) { return Qt.locale().name.startsWith("de") ? de : en; }
-    property var programs: []
-    function listPrograms() {
-        const role = TaskManager.AbstractTasksModel, found = {};
-        for (let i = 0; i < running.count; i++) {
-            const at = running.index(i, 0), app = String(running.data(at, role.AppId));
-            if (app && !/plasmashell/.test(app) && running.data(at, role.IsWindow))
-                found[app] = { app: app, name: String(running.data(at, role.AppName) || app), launcher: String(running.data(at, role.LauncherUrlWithoutIcon)),
-                               canLaunch: running.data(at, role.CanLaunchNewInstance) };
-        }
-        programs = Object.values(found).sort((a, b) => a.name.localeCompare(b.name));
-    }
-    Component.onCompleted: listPrograms()
     function monitors(first) {
         return [{ text: first, value: "" }].concat(Qt.application.screens.map(
             s => ({ text: s.name + (s.model ? " (" + s.model + ")" : ""), value: s.name })));
@@ -491,32 +477,19 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: page.tr("Click on a window down here:", "Klick auf ein Fenster von hier unten:")
                 text: page.tr("Bring it up, if the program has only one window", "Hochholen, wenn das Programm nur ein Fenster hat")
             }
-            Flow {
-                Layout.maximumWidth: Kirigami.Units.gridUnit * 26
+            ProgramList {
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 26
                 Kirigami.FormData.label: page.tr("Applies to:", "Gilt für:")
+                Kirigami.FormData.labelAlignment: Qt.AlignTop
                 enabled: taskbarFetch.checked
-                spacing: Kirigami.Units.largeSpacing
-                TaskManager.TasksModel {
-                    id: running
-                    groupMode: TaskManager.TasksModel.GroupDisabled
-                    onCountChanged: Qt.callLater(page.listPrograms)
-                }
-                Repeater {
-                    model: page.programs
-                    QQC2.CheckBox {
-                        required property var modelData
-                        text: modelData.name
-                        checked: Programs.single(modelData.app, modelData.launcher, modelData.canLaunch, Array.from(page.cfg_taskbarPrograms))
-                        onToggled: page.cfg_taskbarPrograms = Array.from(page.cfg_taskbarPrograms)
-                            .filter(c => c && c.slice(1) !== modelData.app).concat((checked ? "+" : "-") + modelData.app)
-                    }
-                }
+                changes: page.cfg_taskbarPrograms
+                onEdited: changes => page.cfg_taskbarPrograms = changes
             }
             QQC2.Label {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
                 wrapMode: Text.WordWrap
-                text: page.tr("Lists the programs that are running. Few of them tell whether they can open a second window, so correct it here if needed.",
-                              "Zeigt die laufenden Programme. Nur wenige verraten, ob sie ein zweites Fenster öffnen können, also hier bei Bedarf korrigieren.")
+                text: page.tr("Few programs tell whether they can open a second window, so add or remove them here.",
+                              "Nur wenige Programme verraten, ob sie ein zweites Fenster öffnen können, also hier hinzufügen oder entfernen.")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.7
             }
