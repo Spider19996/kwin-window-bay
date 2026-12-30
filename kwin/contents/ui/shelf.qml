@@ -28,6 +28,7 @@ Item {
     property var remembered: []         // places from before, not yet given back
     property var early: []              // windows that opened before both monitors were there
     property double restoredAt: 0
+    property var restoredApps: ({})     // program -> when one of its windows was last put back
     property double byHandAt: 0         // the user was at a panel or in a launcher
     property double holdUntil: 0        // do not save right after windows closed: maybe a logout
     property bool debug: false
@@ -561,10 +562,14 @@ Item {
         property string closed: "{}"    // program -> whether its size comes from the shelf monitor
     }
     function savePlaces() {
-        // Not while logging in (the old places are still needed) or out.
-        if (loggingIn || Date.now() < holdUntil || !ready()) return;
+        // Not while logging out, or without both monitors.
+        if (Date.now() < holdUntil || !ready()) return;
         rememberSize(ws.windows.filter(w => managed(w)));
-        const now = ws.windows.filter(w => managed(w) && w.output && String(w.resourceClass)).map(w => ({
+        // While logging in, programs with windows still on their way keep their old places.
+        // Everything else is saved already, so that a restart soon after finds it.
+        const unsettled = !loggingIn ? [] : early.map(w => String(w.resourceClass)).concat(remembered
+            .filter(r => Date.now() - (restoredApps[r.app] || 0) < 15000).map(r => r.app));
+        const now = ws.windows.filter(w => managed(w) && w.output && String(w.resourceClass) && unsettled.indexOf(String(w.resourceClass)) < 0).map(w => ({
             app: String(w.resourceClass), title: String(w.caption), output: w.output.name,
             hidden: w.minimized, desktop: w.desktops.length ? w.desktops[0].id : "" }));
         // Programs that are not running keep their last places.
@@ -593,6 +598,7 @@ Item {
         if (i < 0) return false;
         const place = remembered.splice(i, 1)[0];
         restoredAt = Date.now();
+        restoredApps[app] = restoredAt;
         const screen = ws.screens.find(s => s.name === place.output);
         if (!screen) return false;
         log("restore: " + w.caption + " on " + place.output + (place.hidden ? ", hidden" : ""));

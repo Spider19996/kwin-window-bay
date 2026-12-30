@@ -7,7 +7,7 @@ Turns a secondary monitor into a parking place for windows. It has two modes:
 
 ![The shelf: live previews of parked windows, virtual desktops above, folders below](docs/screenshots/shelf.png)
 
-Version 1.3.0. The settings pages are in English and German.
+Version 1.3.1. The settings pages are in English and German.
 
 ## Screenshots
 
@@ -233,7 +233,8 @@ the `qsb` command given in `layout/contents/ui/Wobble.qml`.
 
 - KWin opens windows on the active monitor, which after login is often not the one they were on. The
   script therefore writes down where every window is (`~/.config/windowbay-places.ini`: program,
-  title, monitor, virtual desktop, minimized or not). After login every window goes back there the moment it opens, or as soon as both monitors are there. Programs you start
+  title, monitor, virtual desktop, minimized or not), also while the windows are still coming back after
+  login, so that restarting right away keeps what you see. After login every window goes back there the moment it opens, or as soon as both monitors are there. Programs you start
   yourself meanwhile (pointer on a panel, start menu or KRunner within the last 8 seconds) stay where
   they open. It ends once everything is back, or 90 seconds after the last window that was put back.
   Turn it off in the tab Monitors. Position and size on the main monitor are up to KWin or a tiling script.
